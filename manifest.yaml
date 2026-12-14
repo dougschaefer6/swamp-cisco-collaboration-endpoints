@@ -17,3 +17,7 @@ labels:
 models:
   - cisco/device.ts
   - cisco/macro.ts
+
+# Resolve models, workflows and skills relative to this manifest (repo-root layout).
+paths:
+  base: manifest
