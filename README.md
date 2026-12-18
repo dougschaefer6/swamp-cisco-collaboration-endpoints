@@ -11,12 +11,21 @@ configuration and status surfaces are reduced.
 
 ## Models
 
+The extension ships two model types that share the same Webex access token. The
+device model works against Control Hub's device and workspace records and the
+xAPI proxy, and the macro model manages macro source and runtime state on one
+device or across a fleet:
+
 | Model Type                             | Description                                                                              |
 | -------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `cisco-collaboration-endpoints-device` | Device inventory, health, xAPI commands, configuration, status, and workspace management |
 | `cisco-collaboration-endpoints-macro`  | Macro save, activate, deploy, and fleet push with audit trails                           |
 
 ### cisco-collaboration-endpoints-device
+
+The device model covers inventory, per-device health and status, xAPI command
+execution, configuration changes and workspace lookups. Methods that change a
+device note the record type they persist:
 
 | Method             | Description                                                                                                                |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------- |
@@ -36,6 +45,9 @@ configuration and status surfaces are reduced.
 
 ### cisco-collaboration-endpoints-macro
 
+The macro model handles each step of the macro lifecycle individually, and
+`deploy` and `deployFleet` chain those steps together for one device or many:
+
 | Method           | Description                                                                                                                                  |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `list`           | List all macros on a device with names and activation state                                                                                  |
@@ -50,6 +62,8 @@ configuration and status surfaces are reduced.
 | `sync`           | Refresh and persist the cached macro inventory                                                                                               |
 
 ## Installation
+
+Both model types come in one package from the swamp registry:
 
 ```bash
 swamp extension pull @dougschaefer/cisco-collaboration-endpoints
@@ -115,8 +129,8 @@ and `controlsystem` are the components hanging off it. Filter on
 joined back to their parent through `workspaceId` or `placeId`. Code that
 iterates the whole collection as though every row were an endpoint will see
 peripheral names such as `Cisco Quad Camera` sitting beside `Cisco Room Kit EQ`
-and read them as vague model data — they are not, that is the peripheral's
-actual product name.
+and read them as vague model data, when in fact that is the peripheral's actual
+product name.
 
 The `product` field carries the Cisco marketing model name (`Cisco Room Kit EQ`,
 `Cisco Codec Pro`, `Cisco Desk Pro`), and that is as specific as the identity
@@ -128,8 +142,8 @@ exposes only a serial number and a compatibility level.
 
 Peripherals do carry a hardware part number, but only through xAPI and only when
 queried against the parent codec. `Peripherals.ConnectedDevice[*].HardwareInfo`
-returns Cisco's board identifier — `73-101864-0` for a Room Navigator, for
-example — alongside the peripheral's serial number, type, and MAC address.
+returns Cisco's board identifier (`73-101864-0` for a Room Navigator, for
+example) alongside the peripheral's serial number, type, and MAC address.
 MTR-mode devices filter this path and return nothing for it, so read peripherals
 from natively registered endpoints.
 
@@ -336,6 +350,11 @@ another host. A foreign link ends the listing, which is then flagged
 
 ## Records and lifetimes
 
+Every record the extension writes has a bounded lifetime, short for inventory
+and status snapshots and longer for change and deployment history, and an
+instance name built from the device or workspace id so repeated runs update the
+same record:
+
 | Spec              | Instance name                                  | Lifetime |
 | ----------------- | ---------------------------------------------- | -------- |
 | `device`          | `<displayName>-<last 12 of usableId>`          | 7d       |
@@ -368,6 +387,10 @@ running. `activate`, `deactivate`, and `remove` write it (`present`, `active`,
 three methods.
 
 ## Upgrading to 2026.12.14.1
+
+Release 2026.12.14.1 changes stored records, argument handling and the
+destructive-command gate, so existing definitions and workflows that read this
+model's data should be checked against the list below before upgrading:
 
 - The `clientId`, `clientSecret`, and `refreshToken` global arguments are
   removed. They were never used, because no token refresh was ever implemented.
@@ -440,4 +463,4 @@ When wiring device ids through CEL, read `attributes.usableId` rather than
 
 ## License
 
-MIT — see [LICENSE](LICENSE.txt)
+MIT. See [LICENSE](LICENSE.txt).
